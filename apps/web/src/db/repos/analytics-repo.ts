@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { db } from '../client';
+import { withDbRetry } from '../transient';
 import { analyticsEvents, type NewAnalyticsEvent } from '../schema';
 
 // 埋点写入与只读统计。写侧只做 insert;统计全部走 SQL 聚合,不写业务逻辑 ——
@@ -7,7 +8,9 @@ import { analyticsEvents, type NewAnalyticsEvent } from '../schema';
 export const analyticsRepo = {
   async insertMany(rows: NewAnalyticsEvent[]): Promise<number> {
     if (rows.length === 0) return 0;
-    await db.insert(analyticsEvents).values(rows);
+    // 连接层抖动重试一次:埋点重复落一行(比如多一条 landing_view)没有业务副作用,
+    // 但一次抖动就把访客的埋点请求打成 500 是不该发生的事。见 db/transient.ts。
+    await withDbRetry(() => db.insert(analyticsEvents).values(rows));
     return rows.length;
   },
 

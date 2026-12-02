@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import * as Sentry from '@sentry/nextjs';
 import { getAuth } from '@/lib/auth/better-auth';
 import { parseBody } from '@/lib/api/zod-parse';
 import { ok } from '@/lib/api/ok';
 import { fromException } from '@/lib/api/from-exception';
+import { logger } from '@/lib/log/logger';
 import { analyticsRepo } from '@/db/repos/analytics-repo';
 import type { NewAnalyticsEvent } from '@/db/schema';
 import {
@@ -125,7 +127,16 @@ export async function POST(req: NextRequest) {
       return ok({ accepted: 0, dropped: body.events.length });
     }
 
-    await analyticsRepo.insertMany(rows);
+    try {
+      await analyticsRepo.insertMany(rows);
+    } catch (e) {
+      // 见文件头 ③:埋点是旁路,库写不进去也不能让访客看到 500。之前这条分支直接
+      // 落到 fromException,一次 DB 抖动就变成页面上的 500(2026-12-03 生产实锤一次)。
+      // 上报 Sentry 保留现场,但不影响调用方。
+      logger.warn({ err: e instanceof Error ? e.message : e }, 'analytics.insert.degraded');
+      Sentry.captureException(e);
+      return ok({ accepted: 0, dropped: body.events.length, reason: 'storage_unavailable' });
+    }
 
     const response = NextResponse.json({
       ok: true,
