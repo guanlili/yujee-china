@@ -139,8 +139,14 @@ ok(
   `status=${wh.status} body=${wh.body.slice(0, 40)}`,
 );
 
-const health = await get('/api/v1/health');
-ok('health 200', health.status === 200, `status=${health.status} ${health.body.slice(0, 40)}`);
+// deep=1 会真打一次库。2026-12-03 事故:主机名被解析到别的库,web 连续 8 天
+// 一条 SQL 都没成功,而只查进程健康的冒烟一直是绿的。
+const health = await get('/api/v1/health?deep=1');
+ok(
+  'health 200 (含 DB 探活)',
+  health.status === 200 && /"db":"ok"/.test(health.body),
+  `status=${health.status} ${health.body.slice(0, 60)}`,
+);
 
 console.log('\n== 8. 已删除通道不得复活 ==');
 for (const p of ['/zh', '/zh/pricing', '/en/pricing', '/zh/privacy', '/zh/terms']) {

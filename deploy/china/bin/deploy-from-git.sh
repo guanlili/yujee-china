@@ -156,7 +156,7 @@ smoke() {
 }
 
 smoke web        "http://127.0.0.1:8080/"                                  "200"
-smoke web-api    "http://127.0.0.1:8080/api/v1/health"                      "200"
+smoke web-api    "http://127.0.0.1:8080/api/v1/health?deep=1"                "200"  # deep=1 真打一次库
 smoke agent      "http://127.0.0.1:8002/health"                             "200"
 smoke design     "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' yujee-design-agent-1 2>/dev/null):8787/health" "200"
 smoke postgres   "http://127.0.0.1:5432/"                                   "000"  # PG 不走 HTTP,容器 healthy 即可

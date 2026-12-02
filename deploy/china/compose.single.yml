@@ -34,6 +34,15 @@ services:
     mem_limit: 800m
     cpus: 1.0
     logging: { driver: json-file, options: { max-size: "20m", max-file: "3" } }
+    # 别名固定成 yujee-db,DATABASE_URL 也用它 —— 不要用 `postgres`。
+    # 2026-11-24 给 web 接入 glitchtip-net 后,那个网络里也有个叫 postgres 的服务,
+    # Docker 内嵌 DNS 把 `postgres` 解析成了 GlitchTip 的库(ssl=off),web 的
+    # ssl:'require' 握手被 reset,于是 8 天里每一条 SQL 都失败,而页面是 ISR、
+    # 健康检查不碰库,所有监控一直是绿的(2026-12-03 巡检发现)。
+    networks:
+      default:
+        aliases:
+          - yujee-db
 
   # CLIP worker（2GB：open_clip embedding + isnet 抠图）。
   clip:
