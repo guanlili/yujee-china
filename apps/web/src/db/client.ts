@@ -19,9 +19,17 @@ export function resolveDatabaseSsl(
 
 const client = postgres(env.DATABASE_URL, {
   max: 10,
-  idle_timeout: 20,
+  // 20 秒就回收空闲连接,对这个站点的流量(约 0.4 请求/分钟)来说等于几乎每个请求
+  // 都要新建 TCP+TLS 连接,任何一次建连抖动都直接落到用户身上(2026-12-03 巡检:
+  // 48 小时内 20 次 Failed query,PG 侧零 ERROR,全是客户端建连/中断)。
+  // 放宽到 5 分钟,平时留 1~2 条热连接,建连频率降一个量级;max 10 的上限不变,
+  // PG 侧 max_connections=100,余量充足。
+  idle_timeout: 300,
   max_lifetime: 60 * 30,
   connect_timeout: 10,
+  // 让内核定期探活,避免长时间空闲的连接被中间层(云厂商 NAT/安全组)静默掐掉后
+  // 第一次写入才发现断了。
+  keep_alive: 60,
   ssl: resolveDatabaseSsl(env.DATABASE_URL, env.DATABASE_SSL),
   prepare: false,
 });

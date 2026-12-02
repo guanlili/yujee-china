@@ -3,6 +3,7 @@ import { requireAdminOrCron } from '@/lib/auth/cron-auth';
 import { parseBody } from '@/lib/api/zod-parse';
 import { ok } from '@/lib/api/ok';
 import { fromException } from '@/lib/api/from-exception';
+import { withDbRetry } from '@/db/transient';
 import { adminService } from '@/services/admin/admin-service';
 
 const schema = z.object({
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
     const raw = new URL(req.url).searchParams.get('olderThanDays');
     const parsed = schema.safeParse({ olderThanDays: raw == null ? undefined : Number(raw) });
     if (!parsed.success) throw parsed.error;
-    const data = await adminService.cleanupAnonymous(actorId, parsed.data);
+    const data = await withDbRetry(() => adminService.cleanupAnonymous(actorId, parsed.data));
     return ok(data);
   } catch (e) {
     return fromException(e);
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   try {
     const actorId = await requireAdminOrCron(req);
     const { olderThanDays } = await parseBody(schema, req);
-    const data = await adminService.cleanupAnonymous(actorId, { olderThanDays });
+    const data = await withDbRetry(() => adminService.cleanupAnonymous(actorId, { olderThanDays }));
     return ok(data);
   } catch (e) {
     return fromException(e);
