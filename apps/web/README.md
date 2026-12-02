@@ -384,7 +384,7 @@ Routes should stay thin: auth, parse body, call a service, return `ok()` or `fro
 - `fromException()` 是 500 的唯一出口。它现在会打出 PG 错误的 `code/detail/hint` 和三层 `cause` 链(drizzle 把真因包在 `cause` 上),并对这条路径 `Sentry.captureException`。路由自己 catch 后转成 500 响应、没有 throw,Next 的 `onRequestError` 抓不到,所以 5xx 报不报得出去全看上这一步 —— 2026-12-03 之前漏了,GlitchTip 里一条 5xx 都没有。
 - 旁路接口(`/api/v1/events` 埋点)不允许因为自己的故障给调用方 500:写库失败就返回 `accepted:0 + reason`,再单独上报。一次 DB 抖动不该变成访客眼前的错误页。
 
-连接层偶发错误(ECONNRESET / CONNECTION_CLOSED / PG 57P0x)用 `src/db/transient.ts` 的 `withDbRetry` 包一次,**只**能用幂等或重复无害的调用点(埋点插入、清理任务);SQL 语义错误(唯一约束、语句超时)它会直接抛,不会重试放大。数据库客户端 `idle_timeout` 是 300s,别改回几十秒 —— 本站流量极低,短回收等于每个请求都要新建 TCP+TLS,建连抖动会直接落到用户身上。
+连接层偶发错误(ECONNRESET / CONNECTION_CLOSED / PG 57P0x)用 `src/db/transient.ts` 的 `withDbRetry` 包一次,**只**能用幂等或重复无害的调用点(埋点插入、清理任务);SQL 语义错误(唯一约束、语句超时)它会直接抛,不会重试放大。数据库客户端在生产环境用 300s `idle_timeout`(dev/测试仍是 20s),别把生产改回几十秒 —— 本站流量极低,短回收等于每个请求都要新建 TCP+TLS,建连抖动会直接落到用户身上。反过来也别在 dev/测试里调到几百秒:postgres.js 的 idleTimer 与 socket 都不 unref,池会把 node 事件循环拖住,测试进程跑完用例后会挂到连接过期才退出。
 
 ## Commands
 
