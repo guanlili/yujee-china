@@ -3,16 +3,16 @@ name = "yujee-agent"
 version = "0.0.1"
 requires-python = ">=3.11"
 dependencies = [
-  "fastapi>=0.162.0",
+  "fastapi>=0.165.0",
   "uvicorn[standard]>=0.54.0",
   "httpx>=0.28.1",
   # certifi 是 httpx 的传递依赖;显式钉地板是因为 2026-10 的 emSign 根证书
   # 撤销事件(GHSA:中介 CA 私钥泄露),2026.10.19 之前的 bundle 带污染根。
-  "certifi>=2026.10.23",
-  "pydantic>=2.14.3",
+  "certifi>=2026.11.20",
+  "pydantic>=2.14.4",
   "pydantic-settings>=2.16.3",
   "structlog>=26.1.0",
-  "python-multipart>=0.0.33",
+  "python-multipart>=0.0.34",
   # 13.0.0 之前有 JPEG 解码堆溢出等一批已披露 CVE(<=12.3.0 一档含 critical),
   # engine 直接解码用户上传的照片,必须钉在修复线之上。
   "pillow>=13.0.0",
