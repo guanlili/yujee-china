@@ -1,22 +1,52 @@
+import { type NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
+import { detectLocale, localizePath, routing, stripLocale } from '@/lib/i18n/routing';
 
-// ── IP 级 API 限流(2026-10-30)────────────────────────────────────────
+// ── IP 级 API 限流(2026-10-30,2026-12-03 修复)──────────────────────
 // 单机生产无 WAF/CDN,公开 API 裸奔。对高频攻击面加内存滑动窗口限流;
 // 单实例部署,不需要 Redis。命中限流返回 429 + Retry-After。
+//
+// ⚠️ 2026-12-03 修复:本块代码从 10-30 起一直没生效 —— 限流写在 middleware()
+// 里,而 config.matcher 的第二条是 `/((?!api|_next|.*\..*).*)`,把 /api 整个
+// 排除了,于是 middleware 对 API 请求根本不运行。生产实测:连打 140 次
+// /api/v1/health,140 个 200,`/api/` 的 120/min 一次都没触发过。
+// 表现最贵的是短信:验证码端点裸奔,任何人都能拿脚本刷号段烧短信费。
+// 现在 matcher 显式加了 `/api/:path*`,并在 middleware 里对 API 早返回。
+//
+// 规则按「最具体前缀在前」排列,find 命中第一条:
+//   · 发短信/发邮件的一次性动作最紧(直接对应真金白银与外发给陌生人的邮件);
+//   · 登录/注册防撞库;
+//   · /api/auth 其余端点(主要是 get-session 轮询)必须宽松,否则多标签浏览
+//     会被踢成未登录 —— 这是上一版 10/min 一刀切最容易踩的坑;
+//   · 其余 API 统一 120/min。
 const RATE_LIMITS: Array<{ prefix: string; limit: number; windowMs: number }> = [
-  { prefix: '/api/auth', limit: 10, windowMs: 60_000 },
-  { prefix: '/api/v1/changelog', limit: 60, windowMs: 60_000 },
+  { prefix: '/api/auth/phone-number/send-otp', limit: 5, windowMs: 60_000 },
+  { prefix: '/api/auth/phone-signup/send-otp', limit: 5, windowMs: 60_000 },
+  { prefix: '/api/auth/phone-number/request-password-reset', limit: 5, windowMs: 60_000 },
+  { prefix: '/api/auth/request-password-reset', limit: 5, windowMs: 60_000 },
+  { prefix: '/api/auth/forget-password', limit: 5, windowMs: 60_000 },
+  { prefix: '/api/auth/sign-in', limit: 10, windowMs: 60_000 },
+  { prefix: '/api/auth/sign-up', limit: 10, windowMs: 60_000 },
+  { prefix: '/api/auth/phone-signup', limit: 10, windowMs: 60_000 },
+  { prefix: '/api/auth', limit: 120, windowMs: 60_000 },
   { prefix: '/api/', limit: 120, windowMs: 60_000 },
 ];
 
 const rateStore = new Map<string, number[]>();
 
 function getClientIp(req: NextRequest): string {
+  // 反代(nginx)用 `proxy_set_header X-Forwarded-For $remote_addr` 覆盖该头,
+  // 客户端自带的伪造值不会透传;直连时没有该头,退化成 'unknown' 共用一桶。
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
 }
 
-function checkRateLimit(pathname: string, ip: string): boolean {
-  const rule = RATE_LIMITS.find((r) => pathname.startsWith(r.prefix));
+/** 命中返回 null,未命中返回被命中的规则(用于 429 回包带 limit 信息)。 */
+export function matchRateRule(pathname: string) {
+  return RATE_LIMITS.find((r) => pathname.startsWith(r.prefix)) ?? null;
+}
+
+export function checkRateLimit(pathname: string, ip: string): boolean {
+  const rule = matchRateRule(pathname);
   if (!rule) return true;
   const key = `${ip}:${rule.prefix}`;
   const now = Date.now();
@@ -31,8 +61,11 @@ function checkRateLimit(pathname: string, ip: string): boolean {
   }
   return true;
 }
-import { type NextRequest, NextResponse } from 'next/server';
-import { detectLocale, localizePath, routing, stripLocale } from '@/lib/i18n/routing';
+
+/** 仅供测试:清空窗口,避免用例之间互相污染。 */
+export function __resetRateLimitStore(): void {
+  rateStore.clear();
+}
 
 /** hreflang headers are off at the routing config — see routing.ts for why. */
 const intlMiddleware = createMiddleware(routing);
@@ -133,16 +166,28 @@ function withSecurityHeaders(response: NextResponse): NextResponse {
 }
 
 export default function middleware(request: NextRequest) {
-  // API 限流(2026-10-30):登录/注册 10/min、公开读 60/min、其他 API 120/min
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    if (!checkRateLimit(request.nextUrl.pathname, getClientIp(request))) {
+  const pathname = request.nextUrl.pathname;
+
+  // API:先限流,再直接放行 —— 不走 next-intl(语言前缀与 API 无关)。早返回是必须的,
+  // 否则 next-intl 会把 /api/... 当成页面路径重写。
+  if (pathname.startsWith('/api/')) {
+    if (!checkRateLimit(pathname, getClientIp(request))) {
+      const rule = matchRateRule(pathname);
       return new NextResponse(
         JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'Too many requests' } }),
-        { status: 429, headers: { 'Content-Type': 'application/json', 'Retry-After': '60' } },
+        {
+          status: 429,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': '60',
+            ...(rule ? { 'X-RateLimit-Limit': String(rule.limit) } : {}),
+          },
+        },
       );
     }
+    return withSecurityHeaders(NextResponse.next());
   }
-  const pathname = request.nextUrl.pathname;
+
   const chapterPath = stripLocale(pathname);
   if (/^\/(pet|travel|palace)(?:\/|$)/.test(chapterPath)) {
     if (/^\/(pet|travel|palace)\/?$/.test(pathname)) {
@@ -180,5 +225,7 @@ export default function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/((?!api|_next|.*\\..*).*)'],
+  // 第三条排除 /api —— 限流必须靠第二条显式把 API 拉回来,这是 2026-12-03 修的那个
+  // 「限流存在但不生效」的洞。改动 matcher 前请确认 middleware.test.ts 仍然通过。
+  matcher: ['/', '/api/:path*', '/((?!api|_next|.*\\..*).*)'],
 };

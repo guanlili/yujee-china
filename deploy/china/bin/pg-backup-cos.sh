@@ -32,6 +32,16 @@ docker exec yujee-postgres-1 pg_dump -U yujee -d yujee --no-owner --no-privilege
   | gzip > "$TMP"
 mv "$TMP" "$BACKUP_DIR/$FILE"
 
+# 2026-12-03:加一道 gzip 完整性校验。gzip 文件头合法但尾部截断时 `du` 看着正常,
+# 真到恢复那天才发现读不出来 —— 备份链最贵的失败就是这个。`gzip -t` 会解压
+# 整个流做 CRC 校验,几 MB 的库毫秒级完成。校验失败直接删掉坏文件并退出,
+# 交给上面的 ERR trap 发飞书(宁可当天没有备份,也不要留一个假备份)。
+if ! gzip -t "$BACKUP_DIR/$FILE" 2>/dev/null; then
+  rm -f "$BACKUP_DIR/$FILE"
+  echo "backup BROKEN: $FILE 未通过 gzip -t,已删除" >&2
+  false
+fi
+
 find "$BACKUP_DIR" -name "yujee_pg_*.sql.gz" -mtime +7 -delete
 
 # 上传走容器里的 AWS SDK,不用 aws cli。原因(2026-11-17 实测):
@@ -45,7 +55,7 @@ find "$BACKUP_DIR" -name "yujee_pg_*.sql.gz" -mtime +7 -delete
 docker cp "$BACKUP_DIR/$FILE" yujee-web-1:/tmp/pg-upload.sql.gz >/dev/null
 docker exec -e BACKUP_FILE="$FILE" yujee-web-1 node -e '
 const fs = require("fs");
-import("@aws-sdk/client-s3").then(async ({ S3Client, PutObjectCommand }) => {
+import("@aws-sdk/client-s3").then(async ({ S3Client, PutObjectCommand, HeadObjectCommand }) => {
   const client = new S3Client({
     region: process.env.S3_REGION || "ap-beijing",
     endpoint: "https://cos.ap-beijing.myqcloud.com",
@@ -56,13 +66,24 @@ import("@aws-sdk/client-s3").then(async ({ S3Client, PutObjectCommand }) => {
     requestChecksumCalculation: "WHEN_REQUIRED",
   });
   const key = `pg-backups/${process.env.BACKUP_FILE}`;
+  const body = fs.readFileSync("/tmp/pg-upload.sql.gz");
   await client.send(new PutObjectCommand({
     Bucket: process.env.R2_BUCKET,
     Key: key,
-    Body: fs.readFileSync("/tmp/pg-upload.sql.gz"),
+    Body: body,
     ContentType: "application/gzip",
   }));
-  console.log("uploaded", key);
+  // 2026-12-03:PutObject 返回 200 只代表服务端收下了请求。再 HEAD 一次核对
+  // 远端字节数,能抓到"传了半个文件/落到错前缀"这类看不见的失败 —— 备份的
+  // 唯一验收标准是「远端能读出来且大小对得上」,不是「上传没报错」。
+  const head = await client.send(new HeadObjectCommand({
+    Bucket: process.env.R2_BUCKET,
+    Key: key,
+  }));
+  if (head.ContentLength !== body.length) {
+    throw new Error(`远端大小不符: local=${body.length} remote=${head.ContentLength} key=${key}`);
+  }
+  console.log("uploaded", key, body.length, "bytes verified");
 });'
 docker exec yujee-web-1 rm -f /tmp/pg-upload.sql.gz
 

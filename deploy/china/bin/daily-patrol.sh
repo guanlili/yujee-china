@@ -95,17 +95,20 @@ patrol_line "$FLAG" "disk [$FLAG] root_use=${USE}%"
 # 计数为 0,但 COS 桶是私有的,缩略图/封面/分享照片/PDF 的直链全部 403,页面
 # 在而图片全挂 —— 上面四项(容器/内存/errcount/磁盘)一个都查不出来。
 # 这里补两条只读探针,专测"字节到底能不能拿到":
-#   1) /api/v1/health 必须 200 且 body 含 "ok":true
+#   1) /api/v1/health?deep=1 必须 200,且 body 含 "db":"ok"
 #   2) 取库里最近一条相册的封面 key,走 /api/v1/assets 必须 302,跟随后必须
 #      200 + image/*。cover-thumbs/ 是公开前缀,无需登录,匿名 curl 即可 ——
 #      它覆盖的正是"签名 → 302 → COS 直拉"这条链路。
 # 站点可用 PATROL_SITE 覆盖(默认线上正式域名;本地调试可指 127.0.0.1)。
 SITE="${PATROL_SITE:-https://outman.press}"
-HC=$(curl -s -m 10 -o /tmp/.patrol_health -w '%{http_code}' "$SITE/api/v1/health" 2>/dev/null || echo 000)
-if [ "$HC" = "200" ] && grep -q '"ok":true' /tmp/.patrol_health 2>/dev/null; then
-  patrol_line OK "app [OK] health=200"
+# 2026-12-03:改成 deep=1。此前打的是浅 health(只回进程存活),所以 11-24~12-03
+# web 连不上库的八天里,这一项天天 [OK] —— 数据库挂了它也是 200。
+# 现在 deep 会真发一条 select 1,库不可达时返回 503 + DB_UNAVAILABLE。
+HC=$(curl -s -m 10 -o /tmp/.patrol_health -w '%{http_code}' "$SITE/api/v1/health?deep=1" 2>/dev/null || echo 000)
+if [ "$HC" = "200" ] && grep -q '"db":"ok"' /tmp/.patrol_health 2>/dev/null; then
+  patrol_line OK "app [OK] health=200 db=ok"
 else
-  patrol_line WARN "app [WARN] health=${HC:-000}"
+  patrol_line WARN "app [WARN] health=${HC:-000} body=$(head -c 120 /tmp/.patrol_health 2>/dev/null)"
 fi
 rm -f /tmp/.patrol_health
 
