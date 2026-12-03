@@ -104,6 +104,8 @@ describe('API rate limiting', () => {
     );
     assert.equal(matchRateRule('/api/auth/sign-in/email')?.limit, 10);
     assert.equal(matchRateRule('/api/v1/albums')?.limit, 120);
+    // 图片出口必须比普通 API 宽松:一页几十张图会瞬间打满 120。
+    assert.equal(matchRateRule('/api/v1/assets/cover-thumbs/a/b.jpg')?.limit, 600);
     assert.equal(matchRateRule('/zh/album'), null);
   });
 

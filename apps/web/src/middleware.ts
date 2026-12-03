@@ -29,6 +29,9 @@ const RATE_LIMITS: Array<{ prefix: string; limit: number; windowMs: number }> = 
   { prefix: '/api/auth/sign-up', limit: 10, windowMs: 60_000 },
   { prefix: '/api/auth/phone-signup', limit: 10, windowMs: 60_000 },
   { prefix: '/api/auth', limit: 120, windowMs: 60_000 },
+  // 资源出口(302 到对象存储):一个相册页一次能拉几十张图,单张页面刷新也走这里。
+  // 按 120/min 限会变成「图片随机 429」——上线当天就该给的例外,别等用户报。
+  { prefix: '/api/v1/assets', limit: 600, windowMs: 60_000 },
   { prefix: '/api/', limit: 120, windowMs: 60_000 },
 ];
 
