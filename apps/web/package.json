@@ -28,7 +28,7 @@
     "@waffo/pancake-ts": "0.26.0",
     "@yujee/contracts": "workspace:*",
     "better-auth": "1.7.26",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.0",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
