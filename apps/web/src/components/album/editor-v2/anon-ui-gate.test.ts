@@ -22,10 +22,10 @@ test('① HeroComposer:无 session 时 signIn.anonymous 静默建号,不再直�
 
 test('② EditorPort:保存/分享挂 guestGate,PDF 云上传对游客短路', () => {
   // 2026-11-11(阶段 2b):exportPdf 搬到了 export-actions,一并纳入合并源。
-  const src = read('./EditorPort.tsx') + '\n\n' + read('./EditorBook.tsx') + '\n\n' + read('./export-actions.ts');
+  const src = read('./EditorPort.tsx') + '\n\n' + read('./EditorBook.tsx') + '\n\n' + read('./EditorCanvasMarkup.tsx') + '\n\n' + read('./photo-backup.ts') + '\n\n' + read('./export-actions.ts');
   assert.match(src, /function guestGate\(\)/);
-  assert.match(src, /async function backupPhotos\(\) \{\n      if \(guestGate\(\)\) return;/);
-  assert.match(src, /function shareLink\(\) \{\n      if \(guestGate\(\)\) return;/);
+  assert.match(src, /async function backupPhotos\(\) \{\n\s+if \(guestGate\(\)\) return;/);
+  assert.match(src, /function shareLink\(\) \{\n\s+if \(guestGate\(\)\) return;/);
   // 游客先 return,再轮到出血版跳过判断(2026-08-03 出血设计与游客门禁合流)。
   assert.match(
     src,
@@ -54,7 +54,7 @@ test('②③ 移动端:use-export 支持 skipCloudUpload,MobileEditorRoot 游客
 
 test('③ 桌面 EditorPort:原图对账补传只对真实账号开', () => {
   // 2026-11-11(阶段 2b):exportPdf 搬到了 export-actions,一并纳入合并源。
-  const src = read('./EditorPort.tsx') + '\n\n' + read('./EditorBook.tsx') + '\n\n' + read('./export-actions.ts');
+  const src = read('./EditorPort.tsx') + '\n\n' + read('./EditorBook.tsx') + '\n\n' + read('./EditorCanvasMarkup.tsx') + '\n\n' + read('./photo-backup.ts') + '\n\n' + read('./export-actions.ts');
   assert.match(src, /enabled: Boolean\(viewerSession\.user && !viewerSession\.user\.isAnonymous\)/);
   assert.doesNotMatch(src, /usePhotoOriginalSync\(\{[^}]*enabled: true/s);
 });

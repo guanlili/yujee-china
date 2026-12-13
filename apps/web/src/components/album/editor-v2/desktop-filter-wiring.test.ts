@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const editor =
   readFileSync(join(here, 'EditorPort.tsx'), 'utf8') +
   '\n\n' +
-  readFileSync(join(here, 'EditorBook.tsx'), 'utf8') +
+  readFileSync(join(here, 'EditorBook.tsx'), 'utf8') + '\n\n' + readFileSync(join(here, 'EditorCanvasMarkup.tsx'), 'utf8') + '\n\n' + readFileSync(join(here, 'photo-backup.ts'), 'utf8') +
   // 阶段 2b:导出主流程搬到 export-actions,它要用当前 filter 状态。
   '\n\n' +
   readFileSync(join(here, 'export-actions.ts'), 'utf8');
@@ -90,7 +90,7 @@ test('display reload and every desktop export consume the current filter state',
 });
 
 test('desktop backup signs and confirms exact mismatch SnapshotEntry arrays only', () => {
-  assert.match(editor, /createFrozenBackupPlan\(\s*bookPhotoIds\(\),\s*currentPhotoFilter/);
+  assert.match(editor, /createFrozenBackupPlan\(\s*bookPhotoIds\(\),\s*(?:currentPhotoFilter|getFilter\(\))/);
   assert.match(editor, /prepareSnapshotBlobs\(/);
   // 上传档 'backup'(3400) 而非屏显 'display'(1600),见 store.ts TIER_MAX_EDGE。
   assert.match(editor, /getTierBlobStatus\(entry\.photoId,\s*'backup',\s*frozenState\)/);
