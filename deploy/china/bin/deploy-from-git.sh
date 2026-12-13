@@ -42,7 +42,12 @@ fi
 echo "=== deploy start $(date '+%F %T') from $(git rev-parse --short HEAD) ==="
 # 部署前的线上版本:必须在 reset/compose up 之前记录,作为回滚目标(见 rollback)。
 PREV_HEAD=$(git rev-parse HEAD)
-git fetch -q --depth=1 origin main
+# 2026-12-13:gh-proxy 会偶发 429(Too Many Requests),一挂整次部署就停在第一行。
+# 代理失败时直接回源 GitHub(仓库是 public,免凭证);两条路都失败才退出。
+if ! git fetch -q --depth=1 origin main; then
+  echo "WARN: origin fetch failed, retrying from github.com directly"
+  git fetch -q --depth=1 https://github.com/guanlili/yujee-china.git main
+fi
 git reset -q --hard FETCH_HEAD
 echo "now at $(git log -1 --format='%h %s')"
 
