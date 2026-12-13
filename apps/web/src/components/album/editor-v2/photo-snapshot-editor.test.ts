@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const editorPort = readFileSync(join(here, 'EditorPort.tsx'), 'utf8') + '\n\n' + readFileSync(join(here, 'EditorBook.tsx'), 'utf8');
+const editorPort = readFileSync(join(here, 'EditorPort.tsx'), 'utf8') + '\n\n' + readFileSync(join(here, 'EditorBook.tsx'), 'utf8') + '\n\n' + readFileSync(join(here, 'EditorCanvasMarkup.tsx'), 'utf8') + '\n\n' + readFileSync(join(here, 'photo-backup.ts'), 'utf8');
 const css = readFileSync(join(here, 'editor-port.css'), 'utf8');
 const client = readFileSync(join(here, '..', '..', '..', 'lib', 'album', 'photo-snapshot-client.ts'), 'utf8');
 const albumTypes = readFileSync(join(here, '..', 'types.ts'), 'utf8');
@@ -46,7 +46,7 @@ test('Save button carries the backup state on itself and reverts to idle', () =>
   assert.doesNotMatch(editorPort, /className="save-badge/, 'the separate top-left save-badge must be gone');
   assert.doesNotMatch(editorPort, /data-i18n="saved">已保存/, 'the misleading static 已保存 badge must be gone');
   // 按精确渲染版本增量备份,confirm 只登记 PUT 成功的 entry
-  assert.match(editorPort, /createFrozenBackupPlan\(\s*bookPhotoIds\(\),\s*currentPhotoFilter,\s*snapshotRenderVersions/, 'backup freezes exact render-version mismatches');
+  assert.match(editorPort, /createFrozenBackupPlan\(\s*bookPhotoIds\(\),\s*(?:currentPhotoFilter|getFilter\(\)),\s*snapshotRenderVersions/, 'backup freezes exact render-version mismatches');
   // 上传档是 'backup'(3400)而不是屏显的 'display'(1600):换设备后导出要拿它当源图,
   // 满页图槽在 scale 3 下要 ~3369px。见 store.ts TIER_MAX_EDGE 注释。
   assert.match(editorPort, /getTierBlobStatus\(entry\.photoId, 'backup', frozenState\)/, 'backup observes filtered fallback status from one frozen state');

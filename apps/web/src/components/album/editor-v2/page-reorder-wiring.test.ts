@@ -14,8 +14,8 @@ import { test } from 'node:test';
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (...p: string[]) => readFileSync(join(here, ...p), 'utf8');
 
-const editor = read('EditorPort.tsx') + '\n\n' + read('EditorBook.tsx')
-const editorBook = read('EditorBook.tsx');
+const editor = read('EditorPort.tsx') + '\n\n' + read('EditorBook.tsx') + '\n\n' + read('EditorCanvasMarkup.tsx') + '\n\n' + read('photo-backup.ts')
+const editorBook = read('EditorBook.tsx') + '\n\n' + read('EditorCanvasMarkup.tsx') + '\n\n' + read('photo-backup.ts');
 const desktopCss = read('editor-port.css');
 const mobileRoot = read('mobile', 'MobileEditorRoot.tsx');
 const mobileEditor = read('mobile', 'MobileEditor.tsx');
