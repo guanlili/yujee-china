@@ -54,7 +54,7 @@
 	},
 	"dependencies": {
 		"@anthropic-ai/sdk": "1.16.0",
-		"@aws-sdk/client-bedrock-runtime": "3.1184.0",
+		"@aws-sdk/client-bedrock-runtime": "3.1189.0",
 		"@google/genai": "3.7.0",
 		"@mistralai/mistralai": "3.5.0",
 		"@opentelemetry/api": "1.10.0",
@@ -63,7 +63,7 @@
 		"https-proxy-agent": "9.1.0",
 		"openai": "7.69.0",
 		"partial-json": "0.1.7",
-		"typebox": "1.4.7"
+		"typebox": "1.4.9"
 	},
 	"keywords": [
 		"ai",
@@ -87,7 +87,7 @@
 	},
 	"devDependencies": {
 		"@smithy/types": "4.21.0",
-		"@types/node": "26.6.11",
+		"@types/node": "26.6.12",
 		"@typescript/native-preview": "7.0.0-dev.20260120.1",
 		"shx": "0.4.0",
 		"vitest": "5.1.2"
