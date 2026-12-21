@@ -31,8 +31,8 @@
 	},
 	"dependencies": {
 		"@earendil-works/pi-ai": "workspace:*",
-		"ignore": "7.0.17",
-		"typebox": "1.4.7",
+		"ignore": "7.0.18",
+		"typebox": "1.4.10",
 		"yaml": "2.9.1"
 	},
 	"keywords": [
@@ -53,7 +53,7 @@
 		"node": ">=24.0.0"
 	},
 	"devDependencies": {
-		"@types/node": "26.6.11",
+		"@types/node": "26.6.12",
 		"@typescript/native-preview": "7.0.0-dev.20260120.1",
 		"@vitest/coverage-v8": "5.1.2",
 		"shx": "0.4.0",
