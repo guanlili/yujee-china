@@ -52,6 +52,7 @@ import { createDraftSync, type SyncChanges } from '@/lib/collaboration/draft-syn
 import { saveAlbumSettings, type SettingsSaveOutcome } from '@/lib/collaboration/settings-save-transport';
 import { capabilitiesForRole } from '@/lib/collaboration/capabilities';
 import { CollabPanel } from './CollabPanel';
+import { TicketStudio } from '../ticket/TicketStudio';
 import { authHrefWithFrom } from '@/lib/auth/redirect';
 import { UserAvatar } from '@/components/app/UserAvatar';
 import { UserMenu } from '@/components/app/UserMenu';
@@ -595,6 +596,7 @@ function EditorShell({
   const [filterPhotoId, setFilterPhotoId] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [collabOpen, setCollabOpen] = useState(false);
+  const [ticketOpen, setTicketOpen] = useState(false);
   const [filterPersistError, setFilterPersistError] = useState<string | null>(null);
   /** 点了「重试」但结果还没回来。防抖 180ms + 一趟网络期间没有任何反馈的话,
    *  提示看起来就是「点了没反应」,用户会连点,把保存无限往后推(schedule 会重置计时器)。 */
@@ -764,12 +766,22 @@ function EditorShell({
           coordinator={coordinator}
           detail={detail}
           onOpenCollab={() => setCollabOpen(true)}
+          onOpenTicket={() => setTicketOpen(true)}
         />
         {collabOpen ? (
           <CollabPanel
             albumId={detail.album.id}
             locale={locale}
             onClose={() => setCollabOpen(false)}
+          />
+        ) : null}
+        {ticketOpen ? (
+          <TicketStudio
+            albumId={detail.album.id}
+            albumTitle={detail.album.title}
+            createdAt={detail.album.createdAt}
+            coverImageUrl={detail.album.coverThumbnailUrl ?? null}
+            onClose={() => setTicketOpen(false)}
           />
         ) : null}
 
@@ -858,12 +870,14 @@ function EditorTopbar({
   coordinator,
   detail,
   onOpenCollab,
+  onOpenTicket,
 }: {
   locale: Locale;
   exportUnlocked: boolean;
   coordinator: RefObject<ChatCoordinator | null>;
   detail: AlbumDetail;
   onOpenCollab: () => void;
+  onOpenTicket: () => void;
 }) {
   void coordinator; // the export button's data-action is wired by EditorBook via the shared root
   // 治理入口显隐(capabilities 收口,Phase 5):协作邀请/成员管理是 owner-only
@@ -938,6 +952,27 @@ function EditorTopbar({
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
           </button>
         ) : null}
+        {/* 纪念票根(2026-12):相册的另一种输出形态 —— 照片生成一张演唱会票/拍立得。
+            首版只做中文、不计积分,Creator(owner/editor)全量开放,与导出/分享同口径。 */}
+        <button
+          className="ticket-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-pill text-[13px] font-semibold text-fg2 border border-bd"
+          onClick={() => {
+            if (!session.user || session.user.isAnonymous) {
+              const from = `/${locale}/album/${detail.album.id}`;
+              window.location.assign(authHrefWithFrom(`/${locale}/login`, from));
+              return;
+            }
+            onOpenTicket();
+          }}
+          data-testid="memory-ticket-btn"
+          title={pick(locale, { zh: '纪念票根：把照片生成一张纪念卡', en: 'Memory ticket: turn photos into a keepsake card' })}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+            <path d="M3 8a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4V8z" />
+            <path d="M14 7v10" strokeDasharray="2 2" />
+          </svg>
+          <span className="hidden sm:inline">{pick(locale, { zh: '纪念票根', en: 'Ticket' })}</span>
+        </button>
         {/* 导出(collab rework §3.2):Creator 能力,editor 也导出;key 归 album 命名空间,
             协作者导出不互相覆盖文件。 */}
         <span className="btn-glow" data-export-gate={exportUnlocked ? 'open' : 'locked'}>

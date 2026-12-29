@@ -1,0 +1,431 @@
+/* 纪念票根 · 票根工作室(TicketStudio)。所有选择器都挂在 .ticket-studio / .yt-ticket
+   前缀下,避免与 Tailwind 全局样式冲突。 */
+.ticket-studio {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(20, 16, 10, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  color: #2b251d;
+}
+
+.ticket-studio__card {
+  width: min(960px, 100%);
+  max-height: 92vh;
+  background: #fffdf7;
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ticket-studio__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #ece2d2;
+}
+
+.ticket-studio__head h2 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.ticket-studio__close {
+  border: none;
+  background: #f4eee0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 18px;
+  color: #6b6357;
+  line-height: 1;
+}
+
+.ticket-studio__body {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 20px;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+@media (max-width: 760px) {
+  .ticket-studio__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── 左侧表单 ── */
+.ts-field {
+  margin-bottom: 14px;
+}
+
+.ts-field label {
+  display: block;
+  font-size: 12px;
+  color: #6b6357;
+  margin-bottom: 5px;
+}
+
+.ts-field input {
+  width: 100%;
+  font-size: 14px;
+  color: #2b251d;
+  padding: 9px 11px;
+  border: 1px solid #e6ddcc;
+  border-radius: 10px;
+  background: #fff;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.ts-field input:focus {
+  border-color: #e07a3f;
+}
+
+.ts-tpl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ts-tpl button {
+  border: 1px solid #e6ddcc;
+  background: #fff;
+  border-radius: 10px;
+  padding: 9px 4px;
+  cursor: pointer;
+  font-size: 13px;
+  color: #6b6357;
+}
+
+.ts-tpl button.active {
+  border-color: #e07a3f;
+  color: #e07a3f;
+  background: #fff7ef;
+}
+
+.ts-error {
+  font-size: 12px;
+  color: #c0392b;
+  margin: 8px 0;
+  min-height: 16px;
+}
+
+.ts-save {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #e07a3f, #c96a2f);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ts-save:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ── 右侧预览 + 票根夹 ── */
+.ts-right {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.ts-preview-stage {
+  background: #f4eee0;
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+}
+
+.ts-album h3 {
+  font-size: 13px;
+  color: #6b6357;
+  margin: 0 0 10px;
+}
+
+.ts-album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.ts-album-item img {
+  width: 100%;
+  height: 86px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f0e9da;
+  display: block;
+}
+
+.ts-album-item b {
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ts-album-empty {
+  font-size: 12px;
+  color: #a99c86;
+  padding: 10px 0;
+}
+
+/* ── 票面(两种模板) ── */
+.yt-ticket {
+  flex: 0 0 auto;
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+}
+
+.yt-ticket .ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 12px;
+  color: #b6a27c;
+}
+
+/* html2canvas-pro 会忽略 <img> 的 object-fit,照片改用 background-image 预烘,
+   与 PDF 栅格导出的 cover 摊平同口径。 */
+.yt-ticket .ph-photo {
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.yt-ticket img {
+  object-fit: cover;
+}
+
+/* 演唱会票根 */
+.yt-ticket-concert {
+  width: 640px;
+  display: flex;
+  background: linear-gradient(135deg, #fbead0, #f3d7ab);
+  border-radius: 8px;
+  overflow: hidden;
+  color: #3a2c18;
+  box-shadow: 0 2px 10px rgba(120, 80, 30, 0.18);
+}
+
+.yt-concert-main {
+  flex: 1;
+  display: flex;
+  padding: 20px;
+  gap: 16px;
+  min-width: 0;
+}
+
+.yt-concert-photo {
+  width: 190px;
+  height: 210px;
+  flex: 0 0 auto;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.yt-concert-photo img,
+.yt-concert-photo .ph {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.yt-concert-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.yt-concert-kicker {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #9a7c4e;
+  font-weight: 700;
+}
+
+.yt-concert-title {
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.15;
+  margin: 6px 0 12px;
+  word-break: break-all;
+}
+
+.yt-concert-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.yt-concert-meta .row {
+  display: flex;
+  font-size: 13px;
+}
+
+.yt-concert-meta .k {
+  width: 42px;
+  flex: 0 0 auto;
+  color: #9a7c4e;
+}
+
+.yt-concert-meta .v {
+  font-weight: 600;
+}
+
+.yt-concert-note {
+  margin-top: auto;
+  font-family: 'Ma Shan Zheng', 'Noto Serif SC', cursive;
+  font-size: 16px;
+  color: #8a5a26;
+}
+
+.yt-concert-sub {
+  width: 140px;
+  flex: 0 0 auto;
+  padding: 18px 14px;
+  background: rgba(255, 255, 255, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border-left: 1px dashed #c9b284;
+}
+
+.yt-concert-no {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.yt-concert-price {
+  font-size: 20px;
+  font-weight: 900;
+  margin: 4px 0 8px;
+  color: #b2561e;
+}
+
+.yt-concert-date {
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+/* 拍立得 */
+.yt-ticket-polaroid {
+  width: 400px;
+  background: #fff;
+  padding: 20px 20px 0;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+  border-radius: 2px;
+}
+
+.yt-polaroid-photo {
+  width: 100%;
+  height: 270px;
+  background: #efe9dc;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.yt-polaroid-photo img,
+.yt-polaroid-photo .ph {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.yt-polaroid-title {
+  font-family: 'Ma Shan Zheng', 'Noto Serif SC', cursive;
+  font-size: 24px;
+  color: #3a2c18;
+  line-height: 1.2;
+}
+
+.yt-polaroid-meta {
+  font-size: 12px;
+  color: #8a7048;
+  margin-top: 5px;
+}
+
+.yt-polaroid-note {
+  font-family: 'Ma Shan Zheng', 'Noto Serif SC', cursive;
+  font-size: 15px;
+  color: #b2561e;
+  margin-top: 4px;
+}
+
+.yt-polaroid-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px -20px 0;
+  padding: 10px 20px;
+  background: #faf4e8;
+  border-top: 1px dashed #ddd0b8;
+}
+
+/* 条形码 + 伪二维码 */
+.yt-barcode {
+  height: 26px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: #fff;
+  border-radius: 2px;
+  padding: 2px 4px;
+  overflow: hidden;
+  flex: 1;
+}
+
+.yt-barcode i {
+  display: block;
+  height: 100%;
+  background: #1d1d1d;
+}
+
+.yt-qr {
+  background: #fff;
+  padding: 3px;
+  line-height: 0;
+  margin-bottom: 10px;
+}
+
+.yt-qr i {
+  display: inline-block;
+  background: #1d1d1d;
+  width: 4px;
+  height: 4px;
+}
+
+.yt-qr i.off {
+  background: #fff;
+}
