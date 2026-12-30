@@ -496,6 +496,6 @@ preview/development 构建同样跑在 `NODE_ENV=production` 下,只看 NODE_ENV
 
 <!-- doc-scope
 paths: apps/web/src/app/api/**, apps/web/src/lib/agent/**, apps/web/src/lib/env.ts, apps/web/src/services/**
-checked-at: e1ff8b47
-fingerprint: 538ec58e1f46
+checked-at: 1a6b3437
+fingerprint: e89e613d9cc7
 -->

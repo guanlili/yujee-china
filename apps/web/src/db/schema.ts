@@ -71,6 +71,10 @@ export const messageRoleEnum = pgEnum('message_role', ['user', 'assistant']);
 // row lock; a 'missing' upsert must never downgrade an existing 'uploaded' row.
 export const albumPhotoStatusEnum = pgEnum('album_photo_status', ['uploaded', 'missing']);
 
+// 纪念票根模板(2026-12):'concert' 演唱会票根(主券+副券+打孔线)、
+// 'polaroid' 拍立得(白相纸+手写体)。首版只做这两个,克制模板数量避免选择困难。
+export const ticketTemplateEnum = pgEnum('ticket_template', ['concert', 'polaroid']);
+
 // 历史枚举值,只为既有生产数据与 Drizzle 迁移兼容保留:stripe(2026-06 下线)、
 // creem(2026-11 删除通道)。当前没有任何代码路径会写入这两个值 —— 支付宝通道
 // 不建 customer 行,幂等靠 credit_ledger 的 external_event_id。
@@ -389,6 +393,36 @@ export const albumPhotos = pgTable(
   },
   (t) => ({
     pk: primaryKey({ columns: [t.albumId, t.photoId] }),
+  }),
+);
+
+// 纪念票根(2026-12):相册的「另一种输出形态」—— 把相册照片生成一张演唱会票 /
+// 拍立得式的纪念卡。图片由浏览器 html2canvas-pro 渲染后直传 R2
+// (`tickets/{albumId}/{uuid}.png`),这里只登记元信息;serial 是相册内递增的票根编号。
+export const tickets = pgTable(
+  'tickets',
+  {
+    id: text('id').primaryKey().default(sql`gen_random_uuid()`),
+    albumId: text('album_id')
+      .notNull()
+      .references(() => albums.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    template: ticketTemplateEnum('template').notNull(),
+    title: text('title').notNull(),
+    // 展示用自由文本(如 "2026.08.16")。时间/地点尚未从 EXIF 结构化反查,首版
+    // 默认相册 createdAt + 手填地点。
+    date: text('date').notNull(),
+    location: text('location').notNull(),
+    note: text('note').notNull(),
+    imageR2Key: text('image_r2_key').notNull(),
+    serial: integer('serial').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    album: index('idx_tickets_album_created').on(t.albumId, t.createdAt),
+    user: index('idx_tickets_user_created').on(t.userId, t.createdAt),
   }),
 );
 
@@ -818,3 +852,6 @@ export const analyticsEvents = pgTable(
 
 export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
 export type NewAnalyticsEvent = typeof analyticsEvents.$inferInsert;
+
+export type Ticket = typeof tickets.$inferSelect;
+export type NewTicket = typeof tickets.$inferInsert;

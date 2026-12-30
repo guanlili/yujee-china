@@ -107,6 +107,10 @@ test('web keeps the v1 infrastructure route whitelist used by V3', () => {
     'apps/web/src/app/api/v1/albums/[uuid]/photo-snapshot/route.ts',
     'apps/web/src/app/api/v1/albums/[uuid]/pdf-upload-url/route.ts',
     'apps/web/src/app/api/v1/albums/[uuid]/pdf/route.ts',
+    // 纪念票根(2026-12-30):相册照片生成演唱会票/拍立得纪念卡,PNG 浏览器渲染后
+    // 预签名直传 R2,与 pdf-upload-url 同族(同一套 R2 / 相册权限)。
+    'apps/web/src/app/api/v1/albums/[uuid]/tickets/route.ts',
+    'apps/web/src/app/api/v1/albums/[uuid]/tickets/upload-url/route.ts',
     'apps/web/src/app/api/v1/albums/[uuid]/route.ts',
     'apps/web/src/app/api/v1/albums/route.ts',
     // 资源出口代理(私有桶 → 302 预签名):图片/PDF 全靠它,属基础设施路由

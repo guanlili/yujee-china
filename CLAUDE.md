@@ -261,6 +261,6 @@ dependabot 不会推 `checked-at`,盖住它们会把对应生态的每个依赖 
 
 <!-- doc-scope
 paths: engine/src/api/routes.py, apps/web/src/app/api/**, packages/design-agent/src/web/**, apps/web/src/lib/agent/**, package.json
-checked-at: e1ff8b47
-fingerprint: 02c874807ad1
+checked-at: 1a6b3437
+fingerprint: 29f0ec4f908c
 -->
