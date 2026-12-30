@@ -219,6 +219,6 @@ PYTHONPATH=engine engine/.venv/bin/python -m pytest engine/tests -q
 
 <!-- doc-scope
 paths: engine/src/api/routes.py, apps/web/src/app/api/**, packages/design-agent/src/web/**, packages/contracts/templates/*.json, package.json
-checked-at: e1ff8b47
-fingerprint: 5447363bb9a6
+checked-at: 1a6b3437
+fingerprint: 43bafa933a9e
 -->
