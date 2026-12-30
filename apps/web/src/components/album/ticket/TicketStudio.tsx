@@ -112,6 +112,7 @@ export function TicketStudio({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tickets, setTickets] = useState<TicketView[]>([]);
+  const [savedPngUrl, setSavedPngUrl] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const serial = tickets.length + 1;
@@ -169,6 +170,10 @@ export function TicketStudio({
       const listRes = await fetch(`/api/v1/albums/${albumId}/tickets`, { cache: 'no-store' });
       const listJson = await listRes.json();
       if (listJson.ok) setTickets(listJson.data as TicketView[]);
+
+      // 生成成功即准备好「保存到相册」的本地图,方便一键存图发朋友圈。
+      if (savedPngUrl) URL.revokeObjectURL(savedPngUrl);
+      setSavedPngUrl(URL.createObjectURL(blob));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -238,6 +243,11 @@ export function TicketStudio({
             <button type="button" className="ts-save" disabled={saving} onClick={save}>
               {saving ? '生成中…' : '保存票根'}
             </button>
+            {savedPngUrl ? (
+              <a className="ts-download" href={savedPngUrl} download={`纪念票根-${title || '票根'}.png`}>
+                ↓ 保存到相册
+              </a>
+            ) : null}
           </div>
 
           <div className="ts-right">
@@ -297,6 +307,9 @@ export function TicketStudio({
                     <div key={t.id} className="ts-album-item">
                       <img src={t.imageUrl} alt="" />
                       <b>{t.title}</b>
+                      <a className="ts-album-save" href={t.imageUrl} download={`纪念票根-${t.title || '票根'}.png`} target="_blank" rel="noreferrer">
+                        存图
+                      </a>
                     </div>
                   ))}
                 </div>

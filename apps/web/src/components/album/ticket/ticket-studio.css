@@ -138,6 +138,30 @@
   cursor: not-allowed;
 }
 
+.ts-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 11px;
+  border-radius: 12px;
+  background: #2b251d;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ts-album-save {
+  display: inline-block;
+  font-size: 11px;
+  color: #e07a3f;
+  text-decoration: none;
+  margin-top: 3px;
+}
+
 /* ── 右侧预览 + 票根夹 ── */
 .ts-right {
   display: flex;
